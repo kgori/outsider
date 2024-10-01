@@ -8,6 +8,7 @@
 #include <seqan3/search/fm_index/all.hpp>
 #include <cereal/archives/binary.hpp>
 #include <sharg/parser.hpp>
+#include "indexed_data.hpp"
 
 using namespace seqan3::literals;
 using index_type = seqan3::bi_fm_index<seqan3::dna5, seqan3::text_layout::collection>;
@@ -53,24 +54,27 @@ int main(int argc, char ** argv) {
 
     // Declare a vector to hold the sequences
     std::vector<seqan3::dna5_vector> sequences;
+    std::vector<std::string> labels;
 
     for (const auto& file : options.sequence_files) {
         if (std::filesystem::exists(file)) {
             seqan3::sequence_file_input handle{file};
             for (auto & record : handle) {
                 sequences.push_back(record.sequence());
+                labels.push_back("ref=" + file.stem().string() + "_seq=" + record.id());
             }
         } else {
             std::cerr << "File does not exist: " << file << std::endl;
         }
     }
 
-    index_type fm_index;
-    fm_index = seqan3::bi_fm_index{sequences};
+    IndexedData data;
+    data.fm_index = seqan3::bi_fm_index{sequences};
+    data.labels = labels;
 
     std::ofstream os{options.output_file, std::ios::binary};
     cereal::BinaryOutputArchive oarchive{os};
-    oarchive(fm_index);
+    oarchive(data);
     
     return 0;
 }

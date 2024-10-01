@@ -10,6 +10,7 @@
 #include <seqan3/search/search.hpp>
 #include <cereal/archives/binary.hpp>
 #include <sharg/parser.hpp>
+#include "indexed_data.hpp"
 
 using namespace seqan3::literals;
 using index_type = seqan3::bi_fm_index<seqan3::dna5, seqan3::text_layout::collection>;
@@ -74,16 +75,18 @@ int main(int argc, char ** argv) {
     }
     
     // Load the index
-    index_type fm_index;
+    IndexedData index;
     try {
         std::ifstream is{options.index_file, std::ios::binary};
         cereal::BinaryInputArchive iarchive{is};
-        iarchive(fm_index);
+        iarchive(index);
     }
     catch (std::exception const & e) {
         std::cerr << "Error loading index: " << e.what() << std::endl;
         return -1;
     }
+
+    std::cout << "Loaded index with " << index.labels.size() << " sequences\n";
 
     // Load each query sequence and search the index
     std::ifstream query_file{options.query_file};
@@ -94,7 +97,17 @@ int main(int argc, char ** argv) {
         auto query_sequence = line |
             seqan3::views::char_to<seqan3::dna5>;
         seqan3::debug_stream << "Searching for " << query_sequence << "\n";
-        auto results = seqan3::search(query_sequence, fm_index, search_config);
-        seqan3::debug_stream << results << std::endl;
+        auto results = seqan3::search(query_sequence, index.fm_index, search_config);
+        bool no_hits = true; // Can't know if the range is empty until iterating over it
+        for (auto const & result : results) {
+            if (no_hits) { no_hits = false; }
+            auto hit_index = result.reference_id();
+            seqan3::debug_stream << "Found in " << index.labels[hit_index]
+                << " at position " << result.reference_begin_position() << "\n";
+            break;
+        }
+        if (no_hits) {
+            seqan3::debug_stream << "No hits found\n";
+        }
     }
 }
