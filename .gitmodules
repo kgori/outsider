@@ -1,0 +1,6 @@
+[submodule "submodules/seqan3"]
+	path = submodules/seqan3
+	url = https://github.com/seqan/seqan3.git
+[submodule "submodules/sharg-parser"]
+	path = submodules/sharg-parser
+	url = https://github.com/seqan/sharg-parser.git
