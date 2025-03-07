@@ -8,6 +8,7 @@
 #include <seqan3/search/fm_index/all.hpp>
 #include <cereal/archives/binary.hpp>
 #include <sharg/parser.hpp>
+#include <spdlog/spdlog.h>
 #include "indexed_data.hpp"
 
 using namespace seqan3::literals;
@@ -20,6 +21,9 @@ struct program_options {
 };
 
 int main(int argc, char ** argv) {
+    spdlog::set_level(spdlog::level::info);
+    spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [thread %t] %v");
+    spdlog::info("Starting \033[35moutsiders::build_index\033[m");
     sharg::parser parser{"BuildIndex", argc, argv, sharg::update_notifications::off};
     parser.info.short_description = "Builds an FM index from one or more target files";
     parser.info.version = "1.0.0";
@@ -43,12 +47,12 @@ int main(int argc, char ** argv) {
     }
 
     catch (sharg::parser_error const & exit) {
-        std::cerr << "Parse error: " << exit.what() << std::endl;
+        spdlog::error("Parse error: {}", exit.what());
         return -1;
     }
 
     if (std::filesystem::exists(options.output_file)) {
-        std::cerr << "Output file already exists: " << options.output_file << std::endl;
+        spdlog::error("Output file already exists: {}", options.output_file.string());
         return -1;
     }
 
@@ -56,6 +60,7 @@ int main(int argc, char ** argv) {
     std::vector<seqan3::dna5_vector> sequences;
     std::vector<std::string> labels;
 
+    spdlog::info("Reading sequence files");
     for (const auto& file : options.sequence_files) {
         if (std::filesystem::exists(file)) {
             seqan3::sequence_file_input handle{file};
@@ -64,17 +69,20 @@ int main(int argc, char ** argv) {
                 labels.push_back("ref=" + file.stem().string() + "_seq=" + record.id());
             }
         } else {
-            std::cerr << "File does not exist: " << file << std::endl;
+            spdlog::error("Input sequence file does not exist: {}", file.string());
         }
     }
 
+    spdlog::info("Building index");
     IndexedData data;
     data.fm_index = seqan3::bi_fm_index{sequences};
     data.labels = labels;
 
+    spdlog::info("Serialising index to {}", options.output_file.string());
     std::ofstream os{options.output_file, std::ios::binary};
     cereal::BinaryOutputArchive oarchive{os};
     oarchive(data);
     
+    spdlog::info("Done!");
     return 0;
 }
