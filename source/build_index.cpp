@@ -22,8 +22,8 @@ struct program_options {
 
 int main(int argc, char ** argv) {
     spdlog::set_level(spdlog::level::info);
-    spdlog::set_pattern("[%Y-%m-%d %H:%M:%S.%e] [%^%l%$] [thread %t] %v");
-    spdlog::info("Starting \033[35moutsiders::build_index\033[m");
+    spdlog::set_pattern("[%Y-%m-%d %H:%M:%S] [%^%l%$] %v");
+    spdlog::info("Starting \033[1;35mOutsider Index\033[0m");
     sharg::parser parser{"BuildIndex", argc, argv, sharg::update_notifications::off};
     parser.info.short_description = "Builds an FM index from one or more target files";
     parser.info.version = "1.0.0";
